@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>蛋仔摇一摇 · 圣诞礼物</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#0b1e3f;color:#fff;overflow:hidden}
+#app{position:relative;max-width:480px;height:100dvh;margin:0 auto;overflow:hidden;background:linear-gradient(180deg,#081636 0%,#12305e 45%,#1d4a73 72%,#eaf6ff 72.2%,#fff 100%)}
+#snow{position:absolute;inset:0;pointer-events:none;z-index:3}
+.moon{position:absolute;top:74px;right:34px;width:58px;height:58px;border-radius:50%;background:#fff3b0;box-shadow:0 0 40px #ffe98a;z-index:1}
+.hill{position:absolute;left:-20%;right:-20%;bottom:-70px;height:210px;background:#f4fbff;border-radius:50% 50% 0 0;z-index:1}
+.tree{position:absolute;left:18px;bottom:118px;width:150px;height:300px;z-index:2;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
+.lights{position:absolute;inset:0;pointer-events:none;z-index:4}
+.bulb{position:absolute;width:11px;height:11px;border-radius:50%;animation:tw 1s infinite alternate}
+@keyframes tw{from{filter:brightness(.65)}to{filter:brightness(1.5);box-shadow:0 0 14px currentColor}}
+header{position:relative;z-index:10;padding:calc(12px + env(safe-area-inset-top)) 14px 0;text-align:center}
+h1{margin:2px 0 8px;font-size:34px;letter-spacing:2px;color:#fff;text-shadow:0 3px 0 #b4232d,0 6px 16px rgba(0,0,0,.45)}
+.hud{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.94);color:#5b3a1e;border:3px solid #5b3a1e;border-radius:999px;padding:6px 9px;font-weight:800;box-shadow:0 4px 0 #5b3a1e;font-size:13px;white-space:nowrap;cursor:pointer}
+.pill b{color:#e23b3b}
+#stage{position:absolute;inset:150px 0 150px;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#combo{height:34px;font-size:24px;font-weight:900;color:#ffd93d;text-shadow:0 2px 0 #b4232d,0 4px 10px rgba(0,0,0,.5)}
+#giftWrap{position:relative;width:205px;height:230px;cursor:pointer;touch-action:none}
+#gift{position:absolute;inset:28px 18px 8px;transform-origin:50% 85%}
+.box{position:absolute;left:18px;right:18px;bottom:0;height:128px;background:linear-gradient(135deg,#e63946,#b4232d);border:4px solid #5b3a1e;border-radius:18px;box-shadow:inset 0 -18px 0 rgba(0,0,0,.15),0 14px 24px rgba(0,0,0,.35)}
+.lid{position:absolute;left:4px;right:4px;bottom:118px;height:48px;background:linear-gradient(135deg,#ff5964,#c92a37);border:4px solid #5b3a1e;border-radius:16px;z-index:2;transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+.ribbonV{position:absolute;left:50%;top:0;bottom:0;width:38px;transform:translateX(-50%);background:linear-gradient(90deg,#ffd93d,#ffb703);border-left:3px solid #5b3a1e;border-right:3px solid #5b3a1e;z-index:1}
+.bow{position:absolute;left:50%;bottom:158px;width:92px;height:52px;transform:translateX(-50%);z-index:3;transition:transform .45s}
+.bow:before,.bow:after{content:"";position:absolute;top:6px;width:44px;height:36px;border:5px solid #5b3a1e;background:#ffd93d;border-radius:50% 50% 50% 8px}
+.bow:before{left:0;transform:rotate(-24deg)}.bow:after{right:0;transform:scaleX(-1) rotate(-24deg)}
+.face{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);z-index:3;text-align:center}
+.eyes{font-size:24px;letter-spacing:22px;margin-left:22px;color:#3b2110;font-weight:900}
+.mouth{width:28px;height:16px;border-bottom:5px solid #3b2110;border-radius:50%;margin:2px auto}
+.cheek{position:absolute;bottom:58px;width:24px;height:14px;background:#ffb3ba;border-radius:50%;z-index:3}.cheek.l{left:42px}.cheek.r{right:42px}
+.crack{position:absolute;inset:0;z-index:4;opacity:0;pointer-events:none}
+#giftWrap.open .lid{transform:translateY(-96px) rotate(-24deg)}
+#giftWrap.open .bow{transform:translate(-110px,-120px) rotate(-50deg)}
+.shaking{animation:shake .32s infinite}
+@keyframes shake{0%,100%{transform:rotate(0) translateX(0)}25%{transform:rotate(-7deg) translateX(-8px)}75%{transform:rotate(7deg) translateX(8px)}}
+#barWrap{width:min(330px,82vw);height:22px;background:rgba(255,255,255,.9);border:3px solid #5b3a1e;border-radius:999px;overflow:hidden;box-shadow:0 4px 0 #5b3a1e;margin-top:8px}
+#bar{height:100%;width:0;background:repeating-linear-gradient(45deg,#ffd93d 0 14px,#ff9f1c 14px 28px);transition:width .15s}
+#tip{margin-top:10px;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.6);font-size:17px}
+footer{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:10;display:flex;gap:10px;justify-content:center;padding:0 14px}
+.btn{border:3px solid #5b3a1e;border-radius:999px;padding:13px 20px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(#ff9f1c,#f97316);box-shadow:0 6px 0 #5b3a1e;cursor:pointer}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #5b3a1e}
+.btn.green{background:linear-gradient(#2ec4b6,#159947)}.btn.red{background:linear-gradient(#ff5964,#d90429)}.btn.small{font-size:15px;padding:10px 14px}
+.modal{position:absolute;inset:0;z-index:30;background:rgba(4,12,32,.68);display:none;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}
+.card{background:#fff6e9;color:#5b3a1e;border:4px solid #5b3a1e;border-radius:28px;box-shadow:0 10px 0 #5b3a1e;width:min(420px,94vw);max-height:88dvh;overflow:auto;padding:20px;text-align:center}
+.card h2{margin:4px 0 12px;font-size:30px}
+.giftIcon{width:118px;height:118px;margin:8px auto;border-radius:30px;border:4px solid #5b3a1e;display:flex;align-items:center;justify-content:center;font-size:58px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25);animation:pop .55s cubic-bezier(.2,1.8,.4,1)}
+@keyframes pop{from{transform:scale(.2) rotate(-20deg);opacity:0}}
+.rarity{font-size:22px;font-weight:900}.scoreAdd{font-size:26px;font-weight:900;color:#e23b3b}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cell{border:3px solid #5b3a1e;border-radius:18px;padding:10px 4px;background:#fff;min-height:104px}
+.cell .ic{font-size:36px;font-weight:900}.cell.locked{filter:grayscale(1);opacity:.45}
+.cell div{font-size:14px;font-weight:800}.cell small{color:#8a6d4b}
+.rankRow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:2px dashed #e8d5b5;font-weight:800;text-align:left}
+.rankRow.me{background:#ffe29a;border-radius:14px;border:3px solid #ff9f1c}
+.avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;border:2px solid #5b3a1e;flex:none}
+.rankRow .sc{margin-left:auto;color:#e23b3b}
+#fx{position:absolute;inset:0;z-index:40;pointer-events:none;overflow:hidden;display:none}
+#fx.show{display:block}
+#fxText{position:absolute;top:30%;left:0;right:0;text-align:center;font-size:42px;font-weight:1000;color:#ffd93d;text-shadow:0 4px 0 #b4232d,0 8px 24px rgba(0,0,0,.6);animation:fxpop 1.6s forwards;padding:0 12px}
+@keyframes fxpop{0%{transform:scale(.3);opacity:0}18%{transform:scale(1.15);opacity:1}35%{transform:scale(1)}80%{opacity:1}100%{transform:translateY(-50px);opacity:0}}
+.particle{position:absolute;width:12px;height:18px;border-radius:3px;animation:fall 1.6s forwards}
+@keyframes fall{to{transform:translate(var(--dx),70vh) rotate(720deg);opacity:0}}
+.rays{position:absolute;left:50%;top:42%;width:560px;height:560px;transform:translate(-50%,-50%);background:repeating-conic-gradient(rgba(255,217,61,.35) 0 10deg,transparent 10deg 24deg);border-radius:50%;animation:spin 5s linear infinite}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.note{font-size:13px;color:#8a6d4b;margin-top:10px}
+</style></head><body>
+<div id="app">
+<div class="moon"></div><div class="hill"></div>
+<svg class="tree" viewBox="0 0 150 300"><polygon points="75,8 112,92 38,92" fill="#178a4c" stroke="#5b3a1e" stroke-width="4"/><polygon points="75,58 128,168 22,168" fill="#12805a" stroke="#5b3a1e" stroke-width="4"/><polygon points="75,118 142,238 8,238" fill="#0e6e4e" stroke="#5b3a1e" stroke-width="4"/><rect x="62" y="238" width="26" height="42" fill="#8b5a2b" stroke="#5b3a1e" stroke-width="4"/><polygon points="75,0 82,20 103,20 86,32 92,52 75,40 58,52 64,32 47,20 68,20" fill="#ffd93d" stroke="#5b3a1e" stroke-width="3"/></svg>
+<div class="lights" id="lights"></div><canvas id="snow"></canvas>
+<header><h1>蛋仔摇一摇</h1><div class="hud">
+<button class="pill" id="rankPill">第 <b id="rank">121</b> 名 · 距上一名 <b id="gap">—</b></button>
+<div class="pill">积分 <b id="score">0</b></div><div class="pill">能量 <b id="energy">10</b>/10</div>
+</div></header>
+<main id="stage"><div id="combo"></div>
+<div id="giftWrap" aria-label="圣诞礼盒"><div id="gift">
+<div class="box"><div class="ribbonV"></div></div><div class="cheek l"></div><div class="cheek r"></div>
+<div class="face"><div class="eyes">●●</div><div class="mouth"></div></div>
+<svg class="crack" id="crack" viewBox="0 0 194 202"><path d="M96 62 L82 92 L104 112 L86 146 L100 178" fill="none" stroke="#3b2110" stroke-width="5" stroke-linejoin="round"/><path d="M82 92 L52 104 M104 112 L138 126" stroke="#3b2110" stroke-width="4"/></svg>
+<div class="lid"><div class="ribbonV"></div></div><div class="bow"></div>
+</div></div>
+<div id="barWrap"><div id="bar"></div></div><div id="tip">摇手机，或点按 / 长按礼盒蓄力！</div>
+</main>
+<footer><button class="btn green" id="motionBtn">开启摇一摇</button><button class="btn" id="albumBtn">图鉴 <span id="albumCount">0/12</span></button><button class="btn red" id="settleBtn">结算</button></footer>
+
+<div class="modal" id="giftModal"><div class="card"><h2 id="giftTitle">开出礼物！</h2><div class="giftIcon" id="giftIcon">?</div><div class="rarity" id="giftRarity"></div><div id="giftName" style="font-size:28px;font-weight:900"></div><div class="scoreAdd" id="giftScore"></div><p id="giftDesc"></p><button class="btn" id="continueBtn">继续摇</button></div></div>
+<div class="modal" id="albumModal"><div class="card"><h2>圣诞图鉴</h2><div class="grid" id="albumGrid"></div><p class="note">集齐 12 种礼物，传说最难开！</p><button class="btn" data-close="albumModal">关闭</button></div></div>
+<div class="modal" id="rankModal"><div class="card"><h2>公开排名</h2><div id="rankList"></div><p class="note">本地模拟榜单；接入抖音排名接口后替换 loadBoard / submitScore。</p><button class="btn" data-close="rankModal">关闭</button></div></div>
+<div class="modal" id="settleModal"><div class="card"><h2>本局结算</h2><div style="font-size:54px;font-weight:1000;color:#e23b3b" id="finalRank"></div><div id="finalText" style="font-size:19px;font-weight:800;line-height:1.7"></div><div id="settleList" style="margin:12px 0"></div><button class="btn" id="againBtn">再来一局</button></div></div>
+<div id="fx"><div class="rays" id="rays" style="display:none"></div><div id="fxText"></div></div>
+</div>
+<script>
+const GIFTS=[
+{id:0,name:'姜饼蛋仔',icon:'姜',color:'#c47b3a',rarity:'普通',score:20,weight:18,desc:'香香脆脆的圣诞小伙伴'},
+{id:1,name:'雪球',icon:'雪',color:'#7cc7ff',rarity:'普通',score:20,weight:18,desc:'圆滚滚，凉丝丝'},
+{id:2,name:'拐杖糖',icon:'糖',color:'#ff5964',rarity:'普通',score:30,weight:16,desc:'红白条纹甜蜜暴击'},
+{id:3,name:'圣诞袜',icon:'袜',color:'#2ec4b6',rarity:'普通',score:30,weight:15,desc:'里面藏着小惊喜'},
+{id:4,name:'铃铛',icon:'铃',color:'#ffb703',rarity:'普通',score:40,weight:13,desc:'叮叮当，叮叮当'},
+{id:5,name:'麋鹿蛋仔',icon:'鹿',color:'#9c6644',rarity:'稀有',score:80,weight:7,desc:'红鼻子领航员'},
+{id:6,name:'雪人蛋仔',icon:'人',color:'#90e0ef',rarity:'稀有',score:90,weight:6,desc:'胡萝卜鼻子超可爱'},
+{id:7,name:'圣诞帽',icon:'帽',color:'#d90429',rarity:'稀有',score:100,weight:5,desc:'戴上立刻有节日感'},
+{id:8,name:'金币袋',icon:'金',color:'#f4a261',rarity:'稀有',score:120,weight:4,desc:'哗啦啦的金币声'},
+{id:9,name:'雪橇蛋仔',icon:'橇',color:'#4361ee',rarity:'史诗',score:220,weight:2.2,desc:'乘着雪橇飞过屋顶'},
+{id:10,name:'水晶雪花',icon:'晶',color:'#4cc9f0',rarity:'史诗',score:260,weight:1.6,desc:'每一片都独一无二'},
+{id:11,name:'圣诞老人蛋仔',icon:'圣',color:'#ffd93d',rarity:'传说',score:600,weight:.7,desc:'传说中的送礼大师亲临！'}];
+const NAMES=['星星小王子','雪花公主','蛋仔大王','麋鹿骑士','糖果猎手','圣诞快乐鸭','摇摇乐神','礼盒收藏家','冬日暖阳','铃儿响叮当','雪橇飞侠','姜饼达人','月亮选手','云朵梦想家','彩灯收藏家','驯鹿队长','雪人建筑师','圣诞老人助手','星空旅人','奶糖小熊'];
+let board=[],state;
+function seededBoard(){let s=20261225;const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};board=[];let score=1180;for(let i=0;i<120;i++){score-=Math.floor(4+rnd()*16);board.push({name:NAMES[i%20]+(i>=20?Math.floor(i/20)*7+3:''),score:Math.max(18,score)})}board.sort((a,b)=>b.score-a.score)}
+function loadBoard(){seededBoard()} function submitScore(){/* 接入抖音公开排名接口时在此提交 state.score */}
+function reset(){state={score:0,energy:10,progress:0,combo:0,lastTap:0,opened:0,collection:{},busy:false,lastRank:121,overStreak:0,lastOver:0};loadBoard();update();renderAlbum()}
+const $=id=>document.getElementById(id);
+function myRank(){return board.filter(x=>x.score>state.score).length+1}
+function update(){const r=myRank();$('rank').textContent=r;$('score').textContent=state.score;$('energy').textContent=state.energy;$('bar').style.width=state.progress+'%';$('albumCount').textContent=Object.keys(state.collection).length+'/12';const above=board.filter(x=>x.score>state.score).sort((a,b)=>a.score-b.score)[0];$('gap').textContent=above?(above.score-state.score+1)+'分':'榜首';$('crack').style.opacity=state.progress>35?Math.min(1,(state.progress-35)/45):0;$('combo').textContent=state.combo>=3?'连摇暴击 ×'+state.combo+'！':''}
+function renderAlbum(){$('albumGrid').innerHTML=GIFTS.map(g=>{const n=state.collection[g.id]||0;return `<div class="cell ${n?'':'locked'}"><div class="ic" style="color:${g.color}">${n?g.icon:'？'}</div><div>${n?g.name:'未收集'}</div><small>${g.rarity} · ${g.score}分${n?' · ×'+n:''}</small></div>`}).join('')}
+function rankRows(limit){const rows=[...board.map(x=>({...x})),{name:'我',score:state.score,me:true}].sort((a,b)=>b.score-a.score);let list=rows;if(limit){const idx=rows.findIndex(x=>x.me);list=rows.slice(Math.max(0,idx-2),idx+3)}return list.map(x=>{const r=rows.indexOf(x)+1;return `<div class="rankRow ${x.me?'me':''}"><span>${r}</span><span class="avatar" style="background:${x.me?'#ff9f1c':'#4361ee'}">${x.name[0]}</span><span>${x.name}${x.me?'（我）':''}</span><span class="sc">${x.score}</span></div>`}).join('')}
+function fx(text,legend){const f=$('fx');f.classList.add('show');$('rays').style.display=legend?'block':'none';$('fxText').textContent=text;f.querySelectorAll('.particle').forEach(e=>e.remove());const colors=['#ffd93d','#ff5964','#2ec4b6','#4cc9f0','#ff9f1c','#fff'];for(let i=0;i<(legend?160:70);i++){const p=document.createElement('i');p.className='particle';p.style.left=(45+Math.random()*10)+'vw';p.style.top='38%';p.style.background=colors[i%6];p.style.setProperty('--dx',(Math.random()*90-45)+'vw');p.style.animationDelay=(Math.random()*.25)+'s';f.appendChild(p)}setTimeout(()=>f.classList.remove('show'),1700)}
+let audio;function beep(f,d=.12,type='sine',v=.12){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function jingle(legend){[659,784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.14),i*110));if(legend)[1568,1976,2637].forEach((f,i)=>setTimeout(()=>beep(f,.35,'sine',.15),450+i*140))}
+function pickGift(){const total=GIFTS.reduce((a,g)=>a+g.weight,0);let r=Math.random()*total;for(const g of GIFTS){r-=g.weight;if(r<=0)return g}return GIFTS[0]}
+function addShake(amount){if(state.busy)return;if(state.energy<=0){settle();return}const now=Date.now();state.combo=(now-state.lastTap<650)?state.combo+1:1;state.lastTap=now;const crit=state.combo>=5?1.8:state.combo>=3?1.4:1;state.progress=Math.min(100,state.progress+amount*crit);$('gift').classList.add('shaking');clearTimeout(window._st);window._st=setTimeout(()=>$('gift').classList.remove('shaking'),360);beep(320+state.progress*4,.07,'triangle',.06);update();if(state.progress>=100)openGift()}
+function openGift(){state.busy=true;state.energy--;state.opened++;const before=myRank();const g=pickGift();const critBonus=state.combo>=5?50:state.combo>=3?20:0;const gain=g.score+critBonus;state.score+=gain;state.collection[g.id]=(state.collection[g.id]||0)+1;$('giftWrap').classList.add('open');jingle(g.rarity==='传说');setTimeout(()=>{$('giftIcon').textContent=g.icon;$('giftIcon').style.background=g.color;$('giftRarity').textContent='【'+g.rarity+'】';$('giftRarity').style.color=g.rarity==='传说'?'#e8a100':g.rarity==='史诗'?'#7b2cbf':g.rarity==='稀有'?'#0077b6':'#888';$('giftName').textContent=g.name;$('giftScore').textContent='+'+gain+' 分'+(critBonus?'（含暴击+'+critBonus+'）':'');$('giftDesc').textContent=g.desc;$('giftModal').classList.add('show');renderAlbum();update();const after=myRank();if(g.rarity==='传说')fx('传说降临！'+g.name,true);else if(after<before){const passed=board.filter(x=>x.score<state.score&&x.score>=state.score-gain).sort((a,b)=>b.score-a.score)[0];fx('超越 '+(passed?passed.name:'对手')+'！第 '+after+' 名',after<=10)}submitScore()},650)}
+$('continueBtn').onclick=()=>{$('giftModal').classList.remove('show');$('giftWrap').classList.remove('open');state.progress=0;state.combo=0;state.busy=false;update();if(state.energy<=0)setTimeout(settle,350)};
+function settle(){const r=myRank(),pct=Math.round((121-r)/120*1000)/10;$('finalRank').textContent='第 '+r+' 名';$('finalText').innerHTML=`超过了 ${pct}% 的玩家<br>积分 ${state.score} · 开了 ${state.opened} 个礼盒<br>图鉴 ${Object.keys(state.collection).length}/12`; $('settleList').innerHTML=rankRows(true);$('settleModal').classList.add('show');submitScore()}
+$('settleBtn').onclick=settle;$('againBtn').onclick=()=>{$('settleModal').classList.remove('show');reset()};
+$('albumBtn').onclick=()=>{renderAlbum();$('albumModal').classList.add('show')};
+$('rankPill').onclick=()=>{$('rankList').innerHTML=rankRows(false);$('rankModal').classList.add('show');setTimeout(()=>{const me=document.querySelector('#rankList .me');if(me)me.scrollIntoView({block:'center'})},50)};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove('show'));
+let holdTimer;const gw=$('giftWrap');
+gw.addEventListener('pointerdown',e=>{e.preventDefault();addShake(13);holdTimer=setInterval(()=>addShake(7),180)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>gw.addEventListener(ev,()=>clearInterval(holdTimer)));
+let lastAcc=0,motionOn=false;
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a)return;const mag=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z);const now=Date.now();if(Math.abs(mag-9.8)>7&&now-lastAcc>260){lastAcc=now;addShake(18)}}
+$('motionBtn').onclick=async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted'){$('tip').textContent='未授权摇一摇，点按礼盒也能玩';return}}window.addEventListener('devicemotion',onMotion);motionOn=true;$('motionBtn').textContent='摇一摇已开启';$('tip').textContent='摇起来！'}catch(e){$('tip').textContent='此设备不支持摇一摇，点按礼盒也能玩'}};
+setInterval(()=>{if(state.energy<10){state.energy++;update()}},30000);
+// lights + snow
+const lc=['#ffd93d','#ff5964','#2ec4b6','#4cc9f0','#ff9f1c'];for(let i=0;i<42;i++){const b=document.createElement('i');b.className='bulb';const t=i/42;b.style.left=(88+Math.sin(t*14)*((1-t)*52+8))+'px';b.style.bottom=(150+t*250)+'px';b.style.color=lc[i%5];b.style.background=lc[i%5];b.style.animationDelay=(i%7)*.13+'s';$('lights').appendChild(b)}
+const cv=$('snow'),ctx=cv.getContext('2d');let flakes=[];function sizeSnow(){cv.width=cv.clientWidth;cv.height=cv.clientHeight;flakes=Array.from({length:110},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:1+Math.random()*3,s:.4+Math.random()*1.2,ph:Math.random()*6}))}sizeSnow();addEventListener('resize',sizeSnow);
+(function snow(){ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle='rgba(255,255,255,.92)';flakes.forEach(f=>{f.y+=f.s;f.x+=Math.sin(f.ph+=.01)*.5;if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill()});requestAnimationFrame(snow)})();
+reset();
+// 测试桥（DOM 共享，供无头测试驱动；不影响玩法）
+const bridge=document.createElement('button');bridge.id='__bridge';bridge.style.display='none';document.body.appendChild(bridge);
+function syncBridge(){bridge.dataset.state=JSON.stringify({score:state.score,energy:state.energy,progress:state.progress,opened:state.opened,rank:myRank(),collection:Object.keys(state.collection).length,busy:state.busy})}
+setInterval(syncBridge,120);syncBridge();
+bridge.onclick=()=>{const c=bridge.dataset.cmd,a=bridge.dataset.arg;if(c==='shake')addShake(+a||18);if(c==='force')window.__game.forceGift(+a);if(c==='settle')settle();syncBridge()};
+window.__game={get state(){return state},addShake,openGift,settle,myRank,GIFTS,forceGift(id){const orig=Math.random;Math.random=()=>{let total=GIFTS.reduce((a,g)=>a+g.weight,0),acc=0;for(const g of GIFTS){if(g.id===id)return (acc+g.weight/2)/total;acc+=g.weight}};state.progress=100;openGift();Math.random=orig}};
+</script></body></html>

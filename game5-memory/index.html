@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>蛋仔记忆翻牌</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#FFF6E9;color:#5B3A1E;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{position:relative;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+/* 星空舱：深蓝夜空嵌在奶油底里，家族描边 */
+#sky{position:relative;flex:1;min-height:0;border:3px solid #5B3A1E;border-radius:28px;overflow:hidden;
+ background:radial-gradient(120% 70% at 50% -10%,#2B3A7A 0%,#1B2452 45%,#101736 100%);
+ box-shadow:0 6px 0 rgba(91,58,30,.18)}
+#stars{position:absolute;inset:0;width:100%;height:100%}
+.moon{position:absolute;top:118px;left:20px;width:40px;height:40px;border-radius:50%;background:#FFE9A8;box-shadow:0 0 24px 6px rgba(255,233,168,.45)}
+.moon::after{content:"";position:absolute;top:-4px;left:12px;width:35px;height:35px;border-radius:50%;background:#232F66}
+.meteor{position:absolute;width:90px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#fff);transform:rotate(-32deg);opacity:0;animation:shoot 7s linear infinite}
+.m1{top:70px;left:55%}.m2{top:150px;left:70%;animation-delay:3.4s}
+@keyframes shoot{0%,88%{opacity:0;translate:0 0}90%{opacity:1}96%,100%{opacity:0;translate:-150px 94px}}
+.hills{position:absolute;left:0;right:0;bottom:0;height:64px;pointer-events:none;
+ background:radial-gradient(ellipse 150px 52px at 8% 115%,#2E3B7E 62%,transparent 63%),radial-gradient(ellipse 190px 62px at 52% 120%,#232F66 62%,transparent 63%),radial-gradient(ellipse 150px 50px at 94% 115%,#2E3B7E 62%,transparent 63%)}
+.screen{position:relative;z-index:2;height:100%;display:none;flex-direction:column;align-items:center;padding:18px 16px 20px}
+.screen.on{display:flex}
+/* 首页：只留标题、角色、按钮 */
+#home{justify-content:center;gap:4px}
+h1{font-size:48px;font-weight:900;letter-spacing:2px;color:#FFF6E9;text-align:center;line-height:1.12;text-shadow:0 3px 0 #5B3A1E}
+h1 .hl{color:#FF9F1C}
+#mascot{width:min(72vw,300px);height:auto;margin:2px 0 10px}
+.btn{border:3px solid #5B3A1E;cursor:pointer;font-family:inherit;font-weight:900;color:#5B3A1E;background:#FF9F1C;border-radius:24px;padding:15px 56px;font-size:26px;letter-spacing:4px;box-shadow:0 6px 0 #5B3A1E;transition:transform .07s,box-shadow .07s}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 #5B3A1E}
+.icon-btn{position:absolute;top:12px;right:12px;z-index:5;width:44px;height:44px;border:3px solid #5B3A1E;border-radius:50%;background:#fff;cursor:pointer;box-shadow:0 3px 0 #5B3A1E;display:flex;align-items:center;justify-content:center}
+.icon-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #5B3A1E}
+.icon-btn svg{width:22px;height:22px}
+/* 游戏 HUD：白色胶囊+描边，数字 28 层级收在胶囊内 */
+#game{padding-top:14px}
+#hud{width:100%;display:flex;align-items:center;gap:8px;padding-right:52px}
+.pill{background:#fff;border:3px solid #5B3A1E;border-radius:999px;padding:4px 11px;font-weight:900;font-size:15px;line-height:1.35;white-space:nowrap;box-shadow:0 3px 0 rgba(91,58,30,.55)}
+.pill b{font-size:19px}
+.pill.warn{color:#D93B3B;background:#FFE3E0;animation:blink .5s infinite alternate}
+@keyframes blink{from{background:#fff}to{background:#FFD9D9}}
+#combo{color:#E8730C;margin-left:auto;opacity:0;transition:opacity .2s}
+#combo.on{opacity:1}
+#barWrap{width:100%;height:16px;background:rgba(255,246,233,.25);border:3px solid #5B3A1E;border-radius:999px;margin:12px 0 2px;overflow:hidden}
+#bar{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#FF9F1C,#FFC93D);transition:width .12s linear}
+#bar.low{background:linear-gradient(90deg,#FF5B5B,#FF9F1C)}
+#banner{height:38px;display:flex;align-items:center;font-size:22px;font-weight:900;letter-spacing:2px;color:#FFE9A8;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#board{display:grid;gap:9px;width:min(100%,448px);margin:auto 0}
+.card{aspect-ratio:3/4;perspective:600px;cursor:pointer;background:none;border:none;padding:0;font-family:inherit}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.4,.1,.3,1.25)}
+.card.up .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;border:3px solid #5B3A1E;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.face canvas{width:100%;height:100%;display:block}
+.front{transform:rotateY(180deg);background:#FFF6E9}
+.card.matched{cursor:default}
+.card.matched .face{border-color:#FF9F1C;box-shadow:0 0 0 3px #FFC93D,0 0 18px 4px rgba(255,201,61,.75)}
+.card.matched .inner{animation:pop .45s ease}
+@keyframes pop{40%{transform:rotateY(180deg) scale(1.12)}}
+.card.shake .inner{animation:shake .4s ease}
+@keyframes shake{20%{transform:rotateY(180deg) translateX(-4px)}45%{transform:rotateY(180deg) translateX(4px)}70%{transform:rotateY(180deg) translateX(-3px)}}
+#toast{position:absolute;z-index:6;top:36%;left:50%;transform:translate(-50%,-50%) scale(.8);background:#FF9F1C;color:#5B3A1E;border:3px solid #5B3A1E;font-weight:900;font-size:21px;padding:9px 22px;border-radius:999px;box-shadow:0 4px 0 #5B3A1E;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+/* 结算：奶油卡片 */
+#modal{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(16,23,54,.55);border-radius:25px}
+#modal.on{display:flex}
+.panel{background:#FFF6E9;border:3px solid #5B3A1E;border-radius:28px;padding:26px 28px 24px;text-align:center;width:min(86%,340px);box-shadow:0 8px 0 rgba(91,58,30,.6);animation:pop2 .35s cubic-bezier(.3,1.4,.5,1)}
+@keyframes pop2{from{transform:scale(.7);opacity:0}}
+.panel h2{font-size:34px;font-weight:900}
+.stars{font-size:50px;letter-spacing:8px;color:#E7DCC8;line-height:1.25}
+.stars .lit{color:#FFC93D;text-shadow:0 2px 0 #E8730C}
+.stats{display:flex;justify-content:center;gap:26px;margin:10px 0 20px;font-size:16px;color:#9A7B5C;font-weight:700}
+.stats b{display:block;font-size:28px;color:#5B3A1E;line-height:1.2}
+.panel .btn{font-size:22px;padding:13px 44px}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="sky">
+  <canvas id="stars"></canvas>
+  <div class="moon"></div><div class="meteor m1"></div><div class="meteor m2"></div><div class="hills"></div>
+  <button class="icon-btn" id="soundBtn" aria-label="音效开关"></button>
+
+  <section class="screen on" id="home">
+    <h1>蛋仔<span class="hl">记忆</span>翻牌</h1>
+    <canvas id="mascot" width="600" height="520"></canvas>
+    <button class="btn" id="startBtn">开始</button>
+  </section>
+
+  <section class="screen" id="game">
+    <div id="hud">
+      <div class="pill" id="lvlPill">第 <b>1</b> 关</div>
+      <div class="pill" id="timePill"><b>60</b> 秒</div>
+      <div class="pill" id="stepPill">步 <b>0/18</b></div>
+      <div class="pill" id="combo"></div>
+    </div>
+    <div id="barWrap"><div id="bar"></div></div>
+    <div id="banner"></div>
+    <div id="board"></div>
+  </section>
+
+  <div id="toast"></div>
+
+  <div id="modal"><div class="panel">
+    <h2 id="mTitle">过关啦！</h2>
+    <div class="stars" id="mStars"></div>
+    <div class="stats">
+      <div><b id="mTime">0s</b>用时</div>
+      <div><b id="mSteps">0</b>步数</div>
+      <div><b id="mScore">0</b>得分</div>
+    </div>
+    <button class="btn" id="mBtn">下一关</button>
+  </div></div>
+ </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+/* ---------- 关卡：牌数递增、预览/限时/限步递紧（逻辑不变） ---------- */
+function levelConfig(n){
+  const base=[
+    {cols:4,rows:3,preview:3.0,time:60,steps:18},
+    {cols:4,rows:4,preview:2.8,time:65,steps:22},
+    {cols:5,rows:4,preview:2.5,time:70,steps:26},
+    {cols:6,rows:5,preview:2.2,time:85,steps:36},
+    {cols:6,rows:5,preview:2.0,time:75,steps:32},
+    {cols:6,rows:6,preview:1.8,time:90,steps:42}
+  ];
+  if(n<=base.length)return base[n-1];
+  const k=n-base.length;
+  return{cols:6,rows:6,preview:Math.max(1.0,1.8-0.1*k),time:Math.max(45,90-5*k),steps:Math.max(28,42-2*k)};
+}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeDeck(level,pairs){
+  const rnd=mulberry32(level*2654435761>>>0);
+  const types=[];for(let i=0;i<18;i++)types.push(i);
+  for(let i=types.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[types[i],types[j]]=[types[j],types[i]]}
+  const deck=types.slice(0,pairs).concat(types.slice(0,pairs));
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+  return deck;
+}
+/* ---------- 星空背景 ---------- */
+(function(){
+  const cv=$("stars"),sky=$("sky");
+  function draw(){
+    const r=sky.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
+    cv.width=r.width*d;cv.height=r.height*d;
+    const c=cv.getContext("2d"),rnd=mulberry32(20261225);
+    for(let i=0;i<130;i++){
+      const x=rnd()*cv.width,y=rnd()*cv.height*.92,s=(rnd()*1.6+.7)*d;
+      c.globalAlpha=.35+rnd()*.65;c.fillStyle=rnd()<.18?"#FFE9A8":"#fff";
+      c.beginPath();c.arc(x,y,s,0,7);c.fill();
+      if(rnd()<.1){c.globalAlpha*=.8;c.fillRect(x-s*4,y-.6*d,s*8,1.2*d);c.fillRect(x-.6*d,y-s*4,1.2*d,s*8)}
+    }
+    c.globalAlpha=1;
+  }
+  draw();addEventListener("resize",draw);
+})();
+/* ---------- 牌面：星球/火箭/月亮等 18 种（图案×配色唯一） ---------- */
+const PAL=[["#FF9F1C","#FFE3B3"],["#FF6B9D","#FFD6E4"],["#4ECDC4","#C9F5F1"],["#6EC6FF","#D6EFFF"],["#B983FF","#E9DCFF"],["#FFD93D","#FFF3B8"],["#7BD88F","#D9F7DF"],["#FF7F50","#FFE0D3"],["#54A0FF","#D9E9FF"]];
+function star4(c,x,y,r,col){c.fillStyle=col;c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.34:r;c[i?"lineTo":"moveTo"](x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill()}
+function drawFace(cv,type){
+  const c=cv.getContext("2d"),W=cv.width,H=cv.height;
+  const kind=type%9,variant=Math.floor(type/9); // 同图案两版配色错开 4 位，保证可区分
+  const[main,soft]=PAL[(kind+variant*4)%9];
+  c.fillStyle="#FFF6E9";c.fillRect(0,0,W,H);
+  const rnd=mulberry32(type*7919+13);
+  for(let i=0;i<9;i++)star4(c,rnd()*W,rnd()*H,W*.028,"#F2D8A7");
+  const cx=W/2,cy=H*.5,R=W*.30;
+  c.lineJoin="round";c.lineCap="round";
+  const outline=()=>{c.lineWidth=W*.028;c.strokeStyle="#5B3A1E";c.stroke()};
+  if(kind===0){ /* 带环星球 */
+    c.save();c.translate(cx,cy);c.rotate(-.32);
+    c.beginPath();c.ellipse(0,0,R*1.45,R*.42,0,0,7);c.fillStyle=variant?"#FFC93D":"#6EC6FF";c.fill();outline();c.restore();
+    c.beginPath();c.arc(cx,cy,R,0,7);c.fillStyle=main;c.fill();outline();
+    c.fillStyle=soft;[[-.35,-.2,.22],[.3,.28,.3],[.42,-.38,.16]].forEach(p=>{c.beginPath();c.arc(cx+p[0]*R,cy+p[1]*R,p[2]*R,0,7);c.fill()});
+    c.save();c.translate(cx,cy);c.rotate(-.32);c.beginPath();c.ellipse(0,0,R*1.45,R*.42,0,0,Math.PI);c.lineWidth=W*.09;c.strokeStyle=variant?"#FFC93D":"#6EC6FF";c.stroke();c.restore();
+  }else if(kind===1){ /* 火箭 */
+    c.fillStyle="#FF6B6B";[-1,1].forEach(s=>{c.beginPath();c.moveTo(cx+s*R*.52,cy+R*.35);c.quadraticCurveTo(cx+s*R*1.05,cy+R*.95,cx+s*R*.5,cy+R*1.05);c.lineTo(cx+s*R*.42,cy+R*.6);c.closePath();c.fill();outline()});
+    c.beginPath();c.moveTo(cx,cy-R*1.35);c.quadraticCurveTo(cx+R*.62,cy-R*.55,cx+R*.55,cy+R*.75);c.lineTo(cx-R*.55,cy+R*.75);c.quadraticCurveTo(cx-R*.62,cy-R*.55,cx,cy-R*1.35);c.closePath();
+    c.fillStyle="#fff";c.fill();outline();
+    c.beginPath();c.moveTo(cx,cy-R*1.35);c.quadraticCurveTo(cx+R*.4,cy-R*.85,cx+R*.52,cy-R*.42);c.lineTo(cx-R*.52,cy-R*.42);c.quadraticCurveTo(cx-R*.4,cy-R*.85,cx,cy-R*1.35);c.fillStyle=main;c.fill();
+    c.beginPath();c.arc(cx,cy+R*.08,R*.34,0,7);c.fillStyle=soft;c.fill();outline();
+    c.fillStyle="#FFC93D";c.beginPath();c.moveTo(cx-R*.3,cy+R*.82);c.quadraticCurveTo(cx,cy+R*1.75,cx+R*.3,cy+R*.82);c.closePath();c.fill();outline();
+    c.fillStyle="#FF9F1C";c.beginPath();c.moveTo(cx-R*.15,cy+R*.85);c.quadraticCurveTo(cx,cy+R*1.35,cx+R*.15,cy+R*.85);c.closePath();c.fill();
+  }else if(kind===2){ /* 月亮 */
+    c.beginPath();c.arc(cx,cy,R*1.08,0,7);c.fillStyle=variant?"#FFC93D":"#FFE9A8";c.fill();outline();
+    c.beginPath();c.arc(cx+R*.48,cy-R*.3,R*.88,0,7);c.fillStyle="#FFF6E9";c.fill();
+    c.fillStyle="rgba(232,160,60,.4)";[[-.45,.35,.16],[-.15,.68,.12]].forEach(p=>{c.beginPath();c.arc(cx+p[0]*R,cy+p[1]*R,p[2]*R,0,7);c.fill()});
+    star4(c,cx+R*.75,cy+R*.55,R*.34,main);star4(c,cx+R*.35,cy-R*.85,R*.22,"#FFC93D");
+    c.strokeStyle="#5B3A1E";c.lineWidth=W*.026;c.beginPath();c.arc(cx-R*.42,cy-R*.05,R*.16,Math.PI*1.08,Math.PI*1.92);c.stroke();
+    c.fillStyle="rgba(255,140,160,.6)";c.beginPath();c.ellipse(cx-R*.55,cy+R*.22,R*.16,R*.09,0,0,7);c.fill();
+  }else if(kind===3){ /* 地球 */
+    c.beginPath();c.arc(cx,cy,R*1.12,0,7);c.fillStyle=variant?"#54A0FF":"#6EC6FF";c.fill();outline();
+    c.fillStyle="#7BD88F";
+    [[-.45,-.3,.42],[.35,.1,.5],[-.1,.62,.36],[.55,-.55,.3]].forEach(p=>{c.beginPath();c.ellipse(cx+p[0]*R,cy+p[1]*R,p[2]*R,p[2]*R*.72,p[0],0,7);c.fill()});
+    c.fillStyle="rgba(255,255,255,.85)";[[-.5,.15],[.2,-.62],[.6,.55]].forEach(p=>{c.beginPath();c.ellipse(cx+p[0]*R,cy+p[1]*R,R*.34,R*.13,-.2,0,7);c.fill()});
+  }else if(kind===4){ /* 太阳 */
+    c.fillStyle="#FF9F1C";
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;c.save();c.translate(cx,cy);c.rotate(a);c.beginPath();c.moveTo(-R*.17,-R*.92);c.lineTo(0,-R*1.42);c.lineTo(R*.17,-R*.92);c.closePath();c.fill();c.restore()}
+    c.beginPath();c.arc(cx,cy,R,0,7);c.fillStyle=variant?"#FFD93D":"#FFC93D";c.fill();outline();
+    c.fillStyle="#5B3A1E";[-1,1].forEach(s=>{c.beginPath();c.ellipse(cx+s*R*.34,cy-R*.12,R*.09,R*.14,0,0,7);c.fill()});
+    c.strokeStyle="#5B3A1E";c.lineWidth=W*.026;c.beginPath();c.arc(cx,cy+R*.12,R*.36,Math.PI*.15,Math.PI*.85);c.stroke();
+    c.fillStyle="rgba(255,120,90,.55)";[-1,1].forEach(s=>{c.beginPath();c.ellipse(cx+s*R*.58,cy+R*.18,R*.17,R*.1,0,0,7);c.fill()});
+  }else if(kind===5){ /* UFO */
+    c.fillStyle="#B8E6FF";c.beginPath();c.arc(cx,cy-R*.28,R*.62,Math.PI,0);c.closePath();c.fill();outline();
+    c.beginPath();c.ellipse(cx,cy-R*.42,R*.3,R*.34,0,0,7);c.fillStyle="#FFD93D";c.fill(); /* 蛋仔驾驶员 */
+    c.fillStyle="#5B3A1E";[-1,1].forEach(s=>{c.beginPath();c.arc(cx+s*R*.13,cy-R*.46,R*.045,0,7);c.fill()});
+    c.beginPath();c.ellipse(cx,cy+R*.18,R*1.42,R*.48,0,0,7);c.fillStyle=main;c.fill();outline();
+    c.beginPath();c.ellipse(cx,cy+R*.05,R*1.42,R*.4,0,0,Math.PI);c.fillStyle=soft;c.fill();
+    [-0.95,-0.48,0,0.48,0.95].forEach((p,i)=>{c.beginPath();c.arc(cx+p*R,cy+R*.34,R*.13,0,7);c.fillStyle=i%2?"#FFC93D":"#FFF6E9";c.fill();outline()});
+    c.fillStyle="rgba(255,233,168,.5)";c.beginPath();c.moveTo(cx-R*.55,cy+R*.6);c.lineTo(cx+R*.55,cy+R*.6);c.lineTo(cx+R*.95,cy+R*1.5);c.lineTo(cx-R*.95,cy+R*1.5);c.closePath();c.fill();
+  }else if(kind===6){ /* 彗星 */
+    const g=c.createLinearGradient(cx+R,cy-R,cx-R*1.4,cy+R*1.4);
+    g.addColorStop(0,main);g.addColorStop(1,"rgba(255,246,233,0)");
+    c.fillStyle=g;c.beginPath();c.moveTo(cx+R*.55,cy-R*.95);c.quadraticCurveTo(cx-R*.7,cy-R*.15,cx-R*1.45,cy+R*1.45);
+    c.quadraticCurveTo(cx-R*.1,cy+R*.55,cx+R*.95,cy+R*.35);c.closePath();c.fill();
+    c.beginPath();c.arc(cx+R*.42,cy-R*.42,R*.72,0,7);c.fillStyle=soft;c.fill();outline();
+    c.fillStyle=main;[[-.2,-.15,.2],[.3,.25,.26]].forEach(p=>{c.beginPath();c.arc(cx+R*.42+p[0]*R,cy-R*.42+p[1]*R,p[2]*R,0,7);c.fill()});
+    star4(c,cx-R*.75,cy-R*.75,R*.3,"#FFC93D");
+  }else if(kind===7){ /* 卫星 */
+    c.save();c.translate(cx,cy);c.rotate(-.5);
+    c.fillStyle=variant?"#6EC6FF":"#54A0FF";
+    [-1,1].forEach(s=>{c.beginPath();c.roundRect(s>0?R*.55:-R*1.75,-R*.42,R*1.2,R*.84,R*.1);c.fill();outline();
+      c.strokeStyle="rgba(255,255,255,.7)";c.lineWidth=W*.016;
+      for(let i=1;i<3;i++){c.beginPath();c.moveTo((s>0?R*.55:-R*1.75)+i*R*.4,-R*.42);c.lineTo((s>0?R*.55:-R*1.75)+i*R*.4,R*.42);c.stroke()}});
+    c.beginPath();c.roundRect(-R*.52,-R*.62,R*1.04,R*1.24,R*.18);c.fillStyle="#fff";c.fill();outline();
+    c.beginPath();c.arc(0,-R*.1,R*.3,0,7);c.fillStyle=main;c.fill();outline();
+    c.strokeStyle="#5B3A1E";c.lineWidth=W*.024;c.beginPath();c.moveTo(0,-R*.62);c.lineTo(0,-R*1.05);c.stroke();
+    c.beginPath();c.arc(0,-R*1.14,R*.13,0,7);c.fillStyle="#FF6B6B";c.fill();outline();
+    c.restore();
+  }else{ /* 星星 */
+    star4(c,cx,cy,R*1.45,main);
+    c.lineWidth=W*.028;c.strokeStyle="#5B3A1E";c.stroke();
+    star4(c,cx,cy,R*.95,soft);
+    c.fillStyle="#5B3A1E";[-1,1].forEach(s=>{c.beginPath();c.ellipse(cx+s*R*.26,cy-R*.08,R*.08,R*.13,0,0,7);c.fill()});
+    c.strokeStyle="#5B3A1E";c.lineWidth=W*.026;c.beginPath();c.arc(cx,cy+R*.1,R*.28,Math.PI*.15,Math.PI*.85);c.stroke();
+    c.fillStyle="rgba(255,140,160,.6)";[-1,1].forEach(s=>{c.beginPath();c.ellipse(cx+s*R*.46,cy+R*.14,R*.15,R*.09,0,0,7);c.fill()});
+  }
+}
+/* 卡背：星座 */
+function drawBack(cv){
+  const c=cv.getContext("2d"),W=cv.width,H=cv.height;
+  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#2B3A7A");g.addColorStop(1,"#141C42");
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  const rnd=mulberry32(4242);
+  for(let i=0;i<46;i++){c.globalAlpha=.3+rnd()*.7;c.fillStyle=rnd()<.2?"#FFE9A8":"#fff";
+    c.beginPath();c.arc(rnd()*W,rnd()*H,W*(.006+rnd()*.012),0,7);c.fill()}
+  c.globalAlpha=1;
+  const pts=[[.24,.72],[.36,.5],[.3,.3],[.52,.38],[.66,.2],[.78,.42],[.68,.64]];
+  c.strokeStyle="rgba(255,233,168,.85)";c.lineWidth=W*.014;c.setLineDash([W*.03,W*.025]);
+  c.beginPath();pts.forEach((p,i)=>c[i?"lineTo":"moveTo"](W*p[0],H*p[1]));c.stroke();c.setLineDash([]);
+  pts.forEach(p=>star4(c,W*p[0],H*p[1],W*.055,"#FFE9A8"));
+  c.beginPath();c.arc(W*.8,H*.82,W*.11,0,7);c.fillStyle="#FFE9A8";c.fill();
+  c.beginPath();c.arc(W*.845,H*.795,W*.095,0,7);c.fillStyle="#18224E";c.fill();
+  c.strokeStyle="rgba(255,246,233,.55)";c.lineWidth=W*.016;
+  c.beginPath();c.roundRect(W*.07,H*.05,W*.86,H*.9,W*.09);c.stroke();
+}
+/* 首页宇航员蛋仔 */
+function drawMascot(){
+  const cv=$("mascot"),c=cv.getContext("2d"),W=cv.width,H=cv.height;
+  c.clearRect(0,0,W,H);c.lineJoin="round";c.lineCap="round";
+  const cx=W/2,cy=H*.52;
+  /* 背包 */
+  c.beginPath();c.roundRect(cx-118,cy-40,236,220,44);c.fillStyle="#E8730C";c.fill();
+  c.lineWidth=7;c.strokeStyle="#5B3A1E";c.stroke();
+  /* 身体宇航服 */
+  c.beginPath();c.ellipse(cx,cy+118,104,92,0,0,7);c.fillStyle="#fff";c.fill();c.stroke();
+  c.beginPath();c.roundRect(cx-52,cy+72,104,74,20);c.fillStyle="#FFE3B3";c.fill();c.stroke();
+  [["#FF6B6B",-28],["#4ECDC4",0],["#FFC93D",28]].forEach(p=>{c.beginPath();c.arc(cx+p[1],cy+98,11,0,7);c.fillStyle=p[0];c.fill();c.lineWidth=4;c.stroke()});
+  c.fillStyle="#FF9F1C";c.beginPath();c.roundRect(cx-34,cy+122,68,14,7);c.fill();
+  /* 手臂 */
+  [-1,1].forEach(s=>{c.save();c.translate(cx+s*102,cy+92);c.rotate(s*-.65);
+    c.beginPath();c.roundRect(-26,-14,52,104,26);c.fillStyle="#fff";c.fill();c.lineWidth=7;c.strokeStyle="#5B3A1E";c.stroke();
+    c.beginPath();c.arc(0,96,27,0,7);c.fillStyle="#FF9F1C";c.fill();c.stroke();c.restore()});
+  /* 脚 */
+  [-1,1].forEach(s=>{c.beginPath();c.ellipse(cx+s*56,cy+212,44,20,0,0,7);c.fillStyle="#FF9F1C";c.fill();c.lineWidth=6;c.strokeStyle="#5B3A1E";c.stroke()});
+  /* 头盔 */
+  c.beginPath();c.arc(cx,cy-62,138,0,7);c.fillStyle="rgba(184,230,255,.32)";c.fill();
+  c.lineWidth=9;c.strokeStyle="#FFF6E9";c.stroke();
+  c.lineWidth=3;c.strokeStyle="rgba(91,58,30,.35)";c.stroke();
+  /* 蛋仔脸 */
+  c.beginPath();c.ellipse(cx,cy-48,92,102,0,0,7);c.fillStyle="#FFD93D";c.fill();
+  c.fillStyle="rgba(255,255,255,.75)";c.beginPath();c.ellipse(cx,cy+16,52,36,0,0,7);c.fill();
+  c.fillStyle="rgba(255,120,150,.55)";[-1,1].forEach(s=>{c.beginPath();c.ellipse(cx+s*58,cy-38,19,10,0,0,7);c.fill()});
+  c.fillStyle="#3A2A1A";[-1,1].forEach(s=>{c.beginPath();c.ellipse(cx+s*34,cy-72,12,17,0,0,7);c.fill();
+    c.fillStyle="#fff";c.beginPath();c.arc(cx+s*34+4,cy-79,4.5,0,7);c.fill();c.fillStyle="#3A2A1A"});
+  c.strokeStyle="#3A2A1A";c.lineWidth=6;c.beginPath();c.arc(cx,cy-46,22,Math.PI*.15,Math.PI*.85);c.stroke();
+  /* 头盔高光 + 天线星 */
+  c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=11;c.beginPath();c.arc(cx,cy-62,112,Math.PI*1.12,Math.PI*1.48);c.stroke();
+  c.strokeStyle="#FFF6E9";c.lineWidth=6;c.beginPath();c.moveTo(cx+96,cy-158);c.lineTo(cx+126,cy-202);c.stroke();
+  star4(c,cx+132,cy-212,24,"#FFC93D");
+  star4(c,cx-168,cy-140,17,"#FFE9A8");star4(c,cx+178,cy-40,13,"#fff");star4(c,cx-186,cy+30,12,"#fff");
+}
+/* ---------- 音效：星光合成音色 ---------- */
+let audioCtx=null,muted=false;
+function beep(freq,dur,type,delay,vol,slideTo){
+  if(muted)return;
+  try{
+    audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    const t=audioCtx.currentTime+(delay||0),o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||"sine";o.frequency.setValueAtTime(freq,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||.14,t+.015);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur+.02);
+  }catch(e){}
+}
+const sfx={
+  flip:()=>{beep(880,.16,"sine",0,.1,1568);beep(1760,.12,"sine",.03,.045)},
+  match:combo=>{[1318,1760,2349].forEach((f,i)=>beep(f,.28,"sine",i*.07,.11));
+    if(combo>=2)[2637,3136].forEach((f,i)=>beep(f,.3,"sine",.22+i*.07,.09))},
+  miss:()=>beep(392,.2,"sine",0,.08,262),
+  win:()=>[1046,1318,1568,2093,2637].forEach((f,i)=>beep(f,.4,"sine",i*.1,.12)),
+  lose:()=>[784,659,523].forEach((f,i)=>beep(f,.32,"sine",i*.17,.1))
+};
+const SPK_ON='<svg viewBox="0 0 24 24" fill="none" stroke="#E8730C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#E8730C" stroke="none"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6"/><path d="M18.5 6.5c2.4 3.2 2.4 7.8 0 11"/></svg>';
+const SPK_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#999" stroke="none"/><path d="M16 9l6 6M22 9l-6 6"/></svg>';
+$("soundBtn").innerHTML=SPK_ON;
+$("soundBtn").onclick=()=>{muted=!muted;$("soundBtn").innerHTML=muted?SPK_OFF:SPK_ON;$("soundBtn").dataset.muted=muted?"1":"";if(!muted)sfx.flip()};
+/* ---------- 游戏状态（逻辑不变） ---------- */
+const S={level:1,phase:"home",deck:[],open:[],matched:0,pairs:0,steps:0,combo:0,score:0,timeLeft:0,timeLimit:60,stepLimit:18,lock:true,timer:null,previewTimer:null,cfg:null,startedAt:0};
+function toast(txt){const t=$("toast");t.textContent=txt;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1100)}
+function hud(){
+  $("lvlPill").innerHTML="第 <b>"+S.level+"</b> 关";
+  const sec=Math.max(0,Math.ceil(S.timeLeft));
+  $("timePill").innerHTML="<b>"+sec+"</b> 秒";
+  $("timePill").classList.toggle("warn",S.phase==="play"&&sec<=10);
+  $("stepPill").innerHTML="步 <b>"+S.steps+"/"+S.stepLimit+"</b>";
+  $("stepPill").classList.toggle("warn",S.stepLimit-S.steps<=3);
+  const cb=$("combo");cb.textContent=S.combo>=2?"连对 ×"+S.combo:"";cb.classList.toggle("on",S.combo>=2);
+  const pct=S.phase==="preview"?S._previewPct:Math.max(0,S.timeLeft/S.timeLimit*100);
+  $("bar").style.width=pct+"%";
+  $("bar").classList.toggle("low",S.phase==="play"&&S.timeLeft<=10);
+}
+function startLevel(level){
+  clearInterval(S.timer);clearTimeout(S.previewTimer);
+  S.level=level;S.cfg=levelConfig(level);
+  S.pairs=S.cfg.cols*S.cfg.rows/2;
+  S.deck=makeDeck(level,S.pairs);
+  S.open=[];S.matched=0;S.steps=0;S.combo=0;S.score=0;
+  S.timeLimit=S.cfg.time;S.timeLeft=S.cfg.time;S.stepLimit=S.cfg.steps;
+  S.phase="preview";S.lock=true;S._previewPct=100;
+  $("home").classList.remove("on");$("game").classList.add("on");$("modal").classList.remove("on");
+  const board=$("board");board.innerHTML="";
+  board.style.gridTemplateColumns="repeat("+S.cfg.cols+",1fr)";
+  const wByH=(window.innerHeight-215)*S.cfg.cols/(S.cfg.rows*4/3);
+  board.style.width="min(100%,448px,"+Math.max(260,Math.floor(wByH))+"px)";
+  S.deck.forEach((type,i)=>{
+    const b=document.createElement("button");b.className="card up";b.dataset.i=i;b.setAttribute("aria-label","星空牌");
+    b.innerHTML='<div class="inner"><div class="face back"><canvas width="180" height="240"></canvas></div><div class="face front"><canvas width="180" height="240"></canvas></div></div>';
+    drawBack(b.querySelector(".back canvas"));drawFace(b.querySelector(".front canvas"),type);
+    b.onclick=()=>flip(i,b);
+    board.appendChild(b);
+  });
+  $("banner").textContent="记住它们！";
+  hud();
+  const t0=performance.now(),dur=S.cfg.preview*1000;
+  S.timer=setInterval(()=>{
+    const p=1-(performance.now()-t0)/dur;
+    S._previewPct=Math.max(0,p*100);hud();
+    if(p<=0){clearInterval(S.timer);beginPlay()}
+  },50);
+}
+function beginPlay(){
+  if(S.phase!=="preview")return;
+  document.querySelectorAll(".card").forEach(el=>el.classList.remove("up"));
+  S.phase="play";S.lock=false;S.startedAt=performance.now();
+  $("banner").textContent="翻出相同的一对！";hud();
+  clearInterval(S.timer);
+  S.timer=setInterval(()=>{
+    if(S.phase!=="play")return;
+    S.timeLeft-=.1;hud();
+    if(S.timeLeft<=0){S.timeLeft=0;hud();fail("时间到啦！")}
+  },100);
+}
+function flip(i,el){
+  if(S.lock||S.phase!=="play")return;
+  if(el.classList.contains("up")||el.classList.contains("matched"))return;
+  el.classList.add("up");sfx.flip();S.open.push({i,el});
+  if(S.open.length<2)return;
+  S.steps++;S.lock=true;hud();
+  const[a,b]=S.open;S.open=[];
+  if(S.deck[a.i]===S.deck[b.i]){
+    setTimeout(()=>{
+      a.el.classList.add("matched");b.el.classList.add("matched");
+      S.matched++;S.combo++;
+      let gain=100+(S.combo-1)*50;S.score+=gain;
+      if(S.combo>=2){S.timeLeft=Math.min(S.timeLimit,S.timeLeft+2);toast("连对 ×"+S.combo+"  +2秒")}
+      sfx.match(S.combo);S.lock=false;hud();
+      if(S.matched>=S.pairs)win();
+      else if(S.steps>=S.stepLimit)fail("步数用完啦！");
+    },320);
+  }else{
+    S.combo=0;
+    setTimeout(()=>{a.el.classList.add("shake");b.el.classList.add("shake");sfx.miss();hud()},300);
+    setTimeout(()=>{
+      a.el.classList.remove("up","shake");b.el.classList.remove("up","shake");
+      S.lock=false;hud();
+      if(S.steps>=S.stepLimit&&S.matched<S.pairs)fail("步数用完啦！");
+    },880);
+  }
+}
+function stars(){
+  const stepRatio=S.steps/S.pairs,timeRatio=(S.timeLimit-S.timeLeft)/S.timeLimit;
+  if(stepRatio<=1.7&&timeRatio<=.65)return 3;
+  if(stepRatio<=2.5&&timeRatio<=.9)return 2;
+  return 1;
+}
+function showModal(title,starCount,btnText,onBtn){
+  $("mTitle").textContent=title;
+  $("mStars").innerHTML=[1,2,3].map(i=>'<span class="'+(i<=starCount?"lit":"")+'">★</span>').join("");
+  $("mTime").textContent=Math.round(S.timeLimit-S.timeLeft)+"s";
+  $("mSteps").textContent=S.steps;
+  $("mScore").textContent=S.score;
+  const btn=$("mBtn");btn.textContent=btnText;btn.onclick=onBtn;
+  $("modal").classList.add("on");
+}
+function win(){
+  S.phase="win";clearInterval(S.timer);
+  S.score+=Math.ceil(S.timeLeft)*10;
+  $("banner").textContent="";sfx.win();
+  showModal("过关啦！",stars(),"下一关 ▶",()=>startLevel(S.level+1));
+}
+function fail(reason){
+  if(S.phase==="win"||S.phase==="fail")return;
+  S.phase="fail";S.lock=true;clearInterval(S.timer);sfx.lose();
+  showModal(reason,0,"重开本关",()=>startLevel(S.level));
+}
+$("startBtn").onclick=()=>{sfx.flip();startLevel(1)};
+drawMascot();
+window.__EGGY__={state:S,levelConfig,makeDeck,startLevel,
+  skipPreview(){if(S.phase==="preview"){clearInterval(S.timer);beginPlay()}},
+  setTimeLeft(s){S.timeLeft=s;hud()}};
+</script>
+</body>
+</html>
